@@ -59,6 +59,7 @@ import { onLoginChange } from './src/services/apiClient';
 import { loadAccount } from './src/services/accountService';
 import { connectStore, disconnectStore } from './src/services/premiumService';
 import AccountModal from './src/components/AccountModal';
+import WebAlertHost from './src/components/WebAlertHost';
 import { ThemeProvider, useTheme, useThemedStyles } from './src/theme/ThemeContext';
 
 // Merge a finished scan into a song list: add new songs, drop songs that are gone, refresh moved paths
@@ -2034,6 +2035,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <SelahApp />
+      <WebAlertHost />
     </ThemeProvider>
   );
 }

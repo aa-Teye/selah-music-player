@@ -5,8 +5,17 @@ export const MAX_BACKUP_BYTES = 2 * 1024 * 1024; // 2 MB of playlists, counts an
 export const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
-  'access-control-allow-headers': 'authorization,content-type'
+  'access-control-allow-headers': 'authorization,content-type',
+  // lets the Selah website and computer app read the login token
+  'access-control-expose-headers': 'set-auth-token'
 };
+
+/** The same answer, readable by the Selah website and computer app */
+export function withCors(res) {
+  const headers = new Headers(res.headers);
+  Object.entries(CORS).forEach(([k, v]) => headers.set(k, v));
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
 
 export class HttpError extends Error {
   constructor(status, message, extra = {}) {

@@ -34,6 +34,17 @@ function baseURL() {
   return host ? `https://${host}` : 'http://localhost:3000';
 }
 
+// The Selah computer app (Mac and Windows) always runs its pages at this address
+export const DESKTOP_ORIGIN = 'http://127.0.0.1:47321';
+
+// The Selah website's address(es), set in Vercel as SELAH_WEB_ORIGINS (comma-separated)
+export function webOrigins() {
+  return String(process.env.SELAH_WEB_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
 export function authOptions(database, secret) {
   return {
     appName: 'Selah',
@@ -41,7 +52,7 @@ export function authOptions(database, secret) {
     secret,
     baseURL: baseURL(),
     basePath: '/api/auth',
-    trustedOrigins: ['selah://', 'exp://*'],
+    trustedOrigins: ['selah://', 'exp://*', DESKTOP_ORIGIN, ...webOrigins()],
     telemetry: { enabled: false },
     emailAndPassword: {
       enabled: true,

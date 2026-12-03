@@ -14,6 +14,7 @@ import {
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { ScannerService } from '../services/scannerService';
+import { isDesktopApp, chooseMusicFolder } from '../services/desktopMusic';
 import ScanStatusBanner from '../components/ScanStatusBanner';
 import ShowMoreButton from '../components/ShowMoreButton';
 import SongThumb from '../components/SongThumb';
@@ -44,6 +45,10 @@ function LocalLibraryScreen({
   const [folderLimit, setFolderLimit] = useState(60);
   const [artistsLimit, setArtistsLimit] = useState(80);
   const [filterQuery, setFilterQuery] = useState('');
+  // The computer version: the Windows/Mac app reads your music folders; the website cannot
+  const onComputer = Platform.OS === 'web';
+  const desktopApp = onComputer && isDesktopApp();
+  const placeName = Platform.OS === 'android' ? 'on your phone' : onComputer ? 'in your music folders' : "in Selah's folder";
 
   // Scan the phone (Android) or Selah's folder (iPhone). Progress shows live in the banner.
   const handleAutoScanDevice = async (silent = false) => {
@@ -56,7 +61,18 @@ function LocalLibraryScreen({
       if (count > 0) {
         Alert.alert(
           "Scan Complete! 🎵",
-          `Found ${count} song${count === 1 ? '' : 's'} ${Platform.OS === 'android' ? 'on your phone' : "in Selah's folder"}.`
+          `Found ${count} song${count === 1 ? '' : 's'} ${placeName}.`
+        );
+      } else if (onComputer) {
+        Alert.alert(
+          res.noFolder ? 'Choose your music folder' : 'No songs found',
+          res.noFolder
+            ? 'Choose the folder where your songs are, for example Music. Selah lists every song in it.'
+            : 'There are no songs Selah can play in your music folders yet. You can add another folder.',
+          [
+            { text: 'Later', style: 'cancel' },
+            { text: 'Choose Folder', onPress: () => handleAddFolder() }
+          ]
         );
       } else {
         Alert.alert(
@@ -99,6 +115,16 @@ function LocalLibraryScreen({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Computer app: choose a music folder, then list its songs
+  const handleAddFolder = async () => {
+    try {
+      const folder = await chooseMusicFolder();
+      if (folder) await handleAutoScanDevice(false);
+    } catch (err) {
+      Alert.alert('Could not open that folder', (err && err.message) || 'Please try again.');
+    }
+  };
 
   // Pick individual files or batch select via DocumentPicker with ID3 enrichment
   const handlePickAudio = async () => {
@@ -186,13 +212,16 @@ function LocalLibraryScreen({
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.title}>My Songs</Text>
-          <Text style={styles.subtitle}>{localTracks.length} offline song{localTracks.length === 1 ? '' : 's'} on device</Text>
+          <Text style={styles.subtitle}>
+            {localTracks.length} offline song{localTracks.length === 1 ? '' : 's'} {onComputer ? 'on this computer' : 'on device'}
+          </Text>
         </View>
 
+        {onComputer && !desktopApp ? null : (
         <View style={styles.actionBtns}>
           <TouchableOpacity 
             style={[styles.scanBtn, isScanning && styles.btnDisabled]} 
-            onPress={() => (onDeepScan ? onDeepScan() : handleAutoScanDevice(false))}
+            onPress={() => (onDeepScan && !onComputer ? onDeepScan() : handleAutoScanDevice(false))}
             disabled={isScanning}
           >
             {isScanning ? (
@@ -205,17 +234,48 @@ function LocalLibraryScreen({
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.importBtn} onPress={handlePickAudio}>
+          <TouchableOpacity
+            style={styles.importBtn}
+            onPress={desktopApp ? handleAddFolder : handlePickAudio}
+            testID={desktopApp ? 'add-music-folder' : undefined}
+          >
             <Ionicons name="add" size={16} color="#FFFFFF" />
-            <Text style={styles.importBtnText}>Import</Text>
+            <Text style={styles.importBtnText}>{desktopApp ? 'Add Folder' : 'Import'}</Text>
           </TouchableOpacity>
         </View>
+        )}
       </View>
 
       <ScanStatusBanner status={scanStatus} showDone />
 
       {/* Auto-Scan Banner if Library is empty */}
-      {localTracks.length === 0 && (
+      {localTracks.length === 0 && onComputer && (
+        <View style={styles.emptyCard} testID={desktopApp ? 'desktop-music-empty' : 'website-music-note'}>
+          <View style={styles.iconCircle}>
+            <MaterialCommunityIcons name={desktopApp ? 'folder-music' : 'laptop'} size={32} color={c.ink} />
+          </View>
+          <Text style={styles.emptyTitle}>{desktopApp ? 'Add Your Music Folder' : 'Your Music Files'}</Text>
+          <Text style={styles.emptySub}>
+            {desktopApp
+              ? 'Choose the folder where your songs are, for example Music. Selah lists every song in it and plays them from there. Nothing is copied.'
+              : 'To play the songs saved on your computer, use the Selah app for Windows or Mac. Here you can enjoy worship videos, lyrics and playlists.'}
+          </Text>
+          {desktopApp && (
+            <TouchableOpacity style={styles.heroScanBtn} onPress={handleAddFolder} disabled={isScanning} testID="choose-music-folder">
+              {isScanning ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <>
+                  <Ionicons name="folder-open" size={18} color="#FFFFFF" />
+                  <Text style={styles.heroScanBtnText}>Choose Music Folder</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
+      {localTracks.length === 0 && !onComputer && (
         <View style={styles.emptyCard}>
           <View style={styles.iconCircle}>
             <MaterialCommunityIcons name="folder-music" size={32} color={c.ink} />

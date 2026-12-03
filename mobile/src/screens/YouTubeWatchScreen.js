@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { artistSearch, artistChannel } from '../data/discover';
-import YoutubePlayer from 'react-native-youtube-iframe';
+import YoutubePlayer from '../components/YouTubeVideo';
 import YouTubeService, { extractVideoId, searchYouTubeWithStatus } from '../services/youtubeService';
 import { useColors, useThemedStyles } from '../theme/ThemeContext';
 

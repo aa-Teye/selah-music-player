@@ -93,7 +93,7 @@ export default function ScanStatusBanner({ status, showDone = false }) {
         <View style={styles.row}>
           <Ionicons name="checkmark-circle-outline" size={16} color="#059669" />
           <Text style={styles.title}>
-            {count} song{count === 1 ? '' : 's'} found {Platform.OS === 'android' ? 'on this phone' : "in Selah's folder"}
+            {count} song{count === 1 ? '' : 's'} found {Platform.OS === 'android' ? 'on this phone' : Platform.OS === 'web' ? 'in your music folders' : "in Selah's folder"}
           </Text>
         </View>
       </View>

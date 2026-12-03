@@ -16,6 +16,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Id3Service } from './id3Service';
 import { readTags } from './tagReader';
 import { saveCover, coverUri } from './coverStore';
+import { scanDesktopMusic } from './desktopMusic';
 
 // Bump this when Selah learns to read something new from inside songs:
 // songs read by an older version are read again once (e.g. version 2 = covers).
@@ -38,6 +39,11 @@ const NOT_PLAYABLE = {
   ios: [
     'wma', 'ape', 'wv', 'dsf', 'dff', 'tta', 'ogg', 'oga', 'opus', 'spx', 'amr', 'awb', '3ga',
     'mka', 'weba', 'mid', 'midi', 'xmf', 'mxmf', 'rtttl', 'imy', 'ota'
+  ],
+  // the computer app (Chromium) plays mp3, m4a/aac, wav, flac, ogg and opus
+  web: [
+    'wma', 'ape', 'wv', 'dsf', 'dff', 'tta', 'mid', 'midi', 'xmf', 'mxmf', 'rtttl', 'imy', 'ota', 'spx',
+    'caf', 'aif', 'aiff', 'aifc', 'm4p', 'amr', 'awb', '3ga', 'alac', 'ac3', 'eac3', 'mka'
   ]
 };
 
@@ -302,6 +308,9 @@ async function scanAndroidMediaStore(onProgress) {
  * Returns { success, tracks, platformScan, error? }.
  */
 export async function scanDeviceAudio({ onProgress, knownIds } = {}) {
+  // Computer app: the music folders you chose (desktopMusic.js)
+  if (Platform.OS === 'web') return scanDesktopMusic({ onProgress });
+
   const fromAppFolder = scanAppFolder();
   if (onProgress && fromAppFolder.length > 0) onProgress(fromAppFolder.length, fromAppFolder);
 
@@ -416,6 +425,13 @@ export async function deepScanDeviceAudio({ onProgress, shouldCancel } = {}) {
   const cancelled = () => Boolean(shouldCancel && shouldCancel());
 
   report({ step: 1, found: 0 });
+  // Computer app: the music folders you chose (the computer app reads each song's details itself)
+  if (Platform.OS === 'web') {
+    const res = await scanDesktopMusic();
+    const found = (res.tracks || []).length;
+    report({ step: 3, done: found, total: found, found });
+    return { ...res, cancelled: false, extraFound: 0, seconds: seconds() };
+  }
   let indexed = [];
   if (Platform.OS === 'android') {
     const allowed = await requestAudioPermissions();

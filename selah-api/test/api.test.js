@@ -391,6 +391,35 @@ test('phones also send the login cookie: Selah\'s app address (selah://) keeps t
   assert.equal((await call(authApi.POST, '/api/auth?path=sign-out', { method: 'POST', token, cookie, origin: 'https://evil.example', body: {} })).status, 403);
 });
 
+test('the Selah computer app and the Selah website can log in; other websites cannot', async () => {
+  await signUp();
+  const fromSite = (origin, password = 'worship123') =>
+    authApi.POST(request('/api/auth?path=sign-in/email', { method: 'POST', origin, body: { email: 'ama@example.com', password } }));
+
+  // the computer app always runs at this address
+  const desktop = await fromSite('http://127.0.0.1:47321');
+  assert.equal(desktop.status, 200);
+  // browsers only let the page read the answer and the login token with these headers
+  assert.equal(desktop.headers.get('access-control-allow-origin'), '*');
+  assert.match(desktop.headers.get('access-control-expose-headers') || '', /set-auth-token/);
+  assert.ok(desktop.headers.get('set-auth-token'));
+  assert.equal((await fromSite('http://127.0.0.1:47321', 'wrong-password')).status, 401);
+
+  // a website address is only trusted once it is listed in SELAH_WEB_ORIGINS
+  assert.equal((await fromSite('https://selah-web.example')).status, 403);
+  process.env.SELAH_WEB_ORIGINS = 'https://selah-web.example/, https://www.selah-web.example';
+  try {
+    useAuthDatabaseForTests(memoryAdapter({ user: [], session: [], account: [], verification: [] }));
+    await signUp();
+    assert.equal((await fromSite('https://selah-web.example')).status, 200);
+    assert.equal((await fromSite('https://www.selah-web.example')).status, 200);
+    assert.equal((await fromSite('https://evil.example')).status, 403);
+    assert.equal((await fromSite('http://127.0.0.1:9999')).status, 403);
+  } finally {
+    delete process.env.SELAH_WEB_ORIGINS;
+  }
+});
+
 test('passwords must be at least 8 characters', async () => {
   const res = await auth('sign-up/email', { email: 'kofi@example.com', password: 'short', name: 'Kofi' });
   assert.notEqual(res.status, 200);

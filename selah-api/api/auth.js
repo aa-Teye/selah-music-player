@@ -8,7 +8,7 @@
 //   POST /api/auth/delete-user                    { password }
 // vercel.json sends every /api/auth/... address to this one function as ?path=...
 import { getAuth } from '../lib/auth.js';
-import { json, preflight } from '../lib/http.js';
+import { json, preflight, withCors } from '../lib/http.js';
 
 async function handle(request) {
   try {
@@ -23,7 +23,7 @@ async function handle(request) {
       body: hasBody ? await request.arrayBuffer() : undefined
     });
     const auth = await getAuth();
-    return await auth.handler(forwarded);
+    return withCors(await auth.handler(forwarded));
   } catch (err) {
     if (err && err.status) return json(err.status, { error: err.message });
     console.error('selah-api auth error:', err);

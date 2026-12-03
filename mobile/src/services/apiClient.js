@@ -3,11 +3,11 @@
 //  • The server address comes from app.json (expo.extra.selahApiUrl).
 //    While it is empty, every online feature stays hidden.
 //  • When you log in, the server gives a login token. It is kept in the
-//    phone's secure storage (Keychain / Keystore) and sent with requests
+//    phone's secure storage (Keychain / Keystore; tokenStore.js) and sent with requests
 //    that need your account: "Authorization: Bearer <token>".
 // ═════════════════════════════════════════════════════════════════════════
 import Constants from 'expo-constants';
-import * as SecureStore from 'expo-secure-store';
+import { readSecret, saveSecret, removeSecret } from './tokenStore';
 
 const TOKEN_KEY = 'selah_login_token';
 export const APP_ORIGIN = 'selah://';
@@ -40,7 +40,7 @@ const listeners = new Set();
 export async function getToken() {
   if (tokenCache === undefined) {
     try {
-      tokenCache = (await SecureStore.getItemAsync(TOKEN_KEY)) || null;
+      tokenCache = (await readSecret(TOKEN_KEY)) || null;
     } catch {
       tokenCache = null;
     }
@@ -51,8 +51,8 @@ export async function getToken() {
 export async function setToken(token) {
   tokenCache = token || null;
   try {
-    if (token) await SecureStore.setItemAsync(TOKEN_KEY, token);
-    else await SecureStore.deleteItemAsync(TOKEN_KEY);
+    if (token) await saveSecret(TOKEN_KEY, token);
+    else await removeSecret(TOKEN_KEY);
   } catch {}
   listeners.forEach((fn) => fn(Boolean(token)));
 }

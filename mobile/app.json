@@ -57,7 +57,8 @@
     },
     "platforms": [
       "android",
-      "ios"
+      "ios",
+      "web"
     ],
     "plugins": [
       "expo-status-bar",
@@ -116,6 +117,15 @@
       "eas": {
         "projectId": "72220d9c-cf3f-43aa-9f34-492dfccce201"
       }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon.png",
+      "name": "Selah Music Player",
+      "shortName": "Selah",
+      "themeColor": "#08090C",
+      "backgroundColor": "#08090C"
     }
   }
 }
