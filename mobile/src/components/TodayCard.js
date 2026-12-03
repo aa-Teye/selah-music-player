@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal, Image, Share, Alert, Linking } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Modal, Image, Share, Alert, Linking, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors, useThemedStyles } from '../theme/ThemeContext';
 import CoverArt from './CoverArt';
@@ -122,14 +122,17 @@ function TodayCard({ devotion, song, onPlaySong, onNextVerse, isPlayingSong }) {
           <Text style={styles.kicker}>TODAY</Text>
           <Text style={styles.date}>{today}</Text>
         </View>
-        <TouchableOpacity
-          style={[styles.iconBtn, reminderOn && styles.iconBtnOn]}
-          onPress={() => setReminderOpen(true)}
-          accessibilityLabel={reminderOn ? `Daily reminder at ${formatReminderTime(reminder)}` : 'Set a daily reminder'}
-          testID="open-reminder"
-        >
-          <Ionicons name={reminderOn ? 'notifications' : 'notifications-outline'} size={18} color={reminderOn ? '#FFFFFF' : c.ink} />
-        </TouchableOpacity>
+        {/* the reminder is a phone notification: not in the computer version */}
+        {Platform.OS !== 'web' && (
+          <TouchableOpacity
+            style={[styles.iconBtn, reminderOn && styles.iconBtnOn]}
+            onPress={() => setReminderOpen(true)}
+            accessibilityLabel={reminderOn ? `Daily reminder at ${formatReminderTime(reminder)}` : 'Set a daily reminder'}
+            testID="open-reminder"
+          >
+            <Ionicons name={reminderOn ? 'notifications' : 'notifications-outline'} size={18} color={reminderOn ? '#FFFFFF' : c.ink} />
+          </TouchableOpacity>
+        )}
       </View>
 
       <Text style={styles.verse}>{devotion.verse}</Text>
