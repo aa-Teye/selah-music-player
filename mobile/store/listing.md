@@ -125,10 +125,10 @@ controls in the notification." Google may ask for a short screen recording that 
 
 Version 2 (push notifications, Premium payments) and the iPhone: see `../RELEASING.md`.
 
-### Known risk to keep an eye on
-Selah's YouTube search reads YouTube's search page directly. YouTube's rules prefer its official
-YouTube Data API. If Google or YouTube ever object, switch the search to the official API: it needs a free key from
-Google Cloud and has a limited number of searches per day.
+### Known limit to keep an eye on
+Selah's YouTube search uses the official YouTube Data API (key set on the server). It allows about 100 new
+searches a day; answers are remembered for a few days and shared, and artist pages use cheap channel lookups.
+Once the app is public, ask Google for more with the free YouTube API Audit and Quota Extension Form.
 
 ---
 
