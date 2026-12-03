@@ -1,0 +1,58 @@
+# Builds Selah for Windows and Mac in GitHub's cloud.
+# Start it from GitHub: Actions › "Selah for Windows and Mac" › Run workflow.
+# The finished files are at the bottom of the run's page (Artifacts):
+#   selah-windows  → Selah-Setup-1.0.0.exe
+#   selah-mac      → Selah-1.0.0-mac-arm64.dmg and Selah-1.0.0-mac-x64.dmg
+name: Selah for Windows and Mac
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['desktop-v*']
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+            name: selah-windows
+          - os: macos-latest
+            target: mac
+            name: selah-mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install Selah (the app shared with phones)
+        working-directory: mobile
+        run: npm ci
+
+      - name: Install the computer app's tools
+        working-directory: desktop
+        run: npm ci
+
+      - name: Test the computer app
+        working-directory: desktop
+        run: npm test
+
+      - name: Build Selah for ${{ matrix.target }}
+        working-directory: desktop
+        run: npm run dist:${{ matrix.target }}
+        env:
+          # not signed yet (signing comes with the store versions)
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+          if-no-files-found: error

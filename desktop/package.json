@@ -1,0 +1,71 @@
+{
+  "name": "selah-desktop",
+  "productName": "Selah",
+  "version": "1.0.0",
+  "description": "Selah Music Player for Windows and Mac",
+  "author": "Alex Teye",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "web": "node scripts/copy-web.mjs",
+    "start": "npm run web && electron .",
+    "start:quick": "node scripts/copy-web.mjs --skip-build && electron .",
+    "dist:mac": "npm run web && electron-builder --mac --publish never",
+    "dist:win": "npm run web && electron-builder --win --publish never",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "music-metadata": "12.7.0"
+  },
+  "devDependencies": {
+    "electron": "45.3.4",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.selah.musicplayer.desktop",
+    "productName": "Selah",
+    "copyright": "© 2026 Alex Teye",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "server.js",
+      "music.js",
+      "preload.cjs",
+      "package.json",
+      "build/icon.png",
+      "web/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["arm64", "x64"]
+        }
+      ],
+      "artifactName": "Selah-${version}-mac-${arch}.${ext}"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Selah-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Selah"
+    }
+  }
+}

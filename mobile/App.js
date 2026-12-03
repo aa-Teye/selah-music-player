@@ -60,6 +60,10 @@ import { loadAccount } from './src/services/accountService';
 import { connectStore, disconnectStore } from './src/services/premiumService';
 import AccountModal from './src/components/AccountModal';
 import WebAlertHost from './src/components/WebAlertHost';
+
+// Ringtones, the song cutter and editing a song's details change files on the phone:
+// the computer version (website and Windows/Mac app) leaves them out
+const PHONE_ONLY = Platform.OS !== 'web';
 import { ThemeProvider, useTheme, useThemedStyles } from './src/theme/ThemeContext';
 
 // Merge a finished scan into a song list: add new songs, drop songs that are gone, refresh moved paths
@@ -1662,8 +1666,8 @@ function SelahApp() {
             onSetSpeed={handleSetSpeed}
             sleepTimerRemaining={sleepTimerRemaining}
             onSetSleepTimer={handleSetSleepTimer}
-            onOpenSetRingtone={handleOpenSetRingtone}
-            onOpenAudioTrimmer={(t) => setTrimmerModalTrack(t || currentTrack)}
+            onOpenSetRingtone={PHONE_ONLY ? handleOpenSetRingtone : undefined}
+            onOpenAudioTrimmer={PHONE_ONLY ? (t) => setTrimmerModalTrack(t || currentTrack) : undefined}
             onOpenCarMode={() => setIsCarModeVisible(true)}
             onOpenEqualizer={() => setIsEqVisible(true)}
             queue={queue}
@@ -1685,8 +1689,8 @@ function SelahApp() {
             isPlaying={isPlaying}
             onDeleteTrack={handleDeleteLocalTrack}
             onOpenAddToPlaylist={handleOpenAddToPlaylist}
-            onOpenSetRingtone={handleOpenSetRingtone}
-            onOpenEditTags={openEditTags}
+            onOpenSetRingtone={PHONE_ONLY ? handleOpenSetRingtone : undefined}
+            onOpenEditTags={PHONE_ONLY ? openEditTags : undefined}
             scanStatus={scanStatus}
             onScan={runDeviceScan}
             onDeepScan={runDeepScan}
