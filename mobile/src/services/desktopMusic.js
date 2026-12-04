@@ -1,16 +1,22 @@
 // ═════════════════════════════════════════════════════════════════════════
 //  SELAH — MUSIC ON THE COMPUTER (Windows and Mac app)
 //  The Selah computer app (desktop/, Electron) gives the page a small helper,
-//  window.selahDesktop. You choose your music folders; the app lists the songs
-//  in them and plays each file straight from there (nothing is copied).
-//  On the website there is no helper: your own music files need the computer app.
+//  window.selahDesktop. Like the Android app, it finds the songs on the computer
+//  by itself: the first time it scans the whole computer (every folder and drive,
+//  every audio format); each time Selah opens it checks the usual places for new
+//  songs; "Rescan" scans the whole computer again. Songs play from where they are
+//  (nothing is copied); rare formats (WMA, APE, AIFF, ...) go through the app's
+//  built-in converter. On the website there is no helper: your own music files
+//  need the computer app.
 // ═════════════════════════════════════════════════════════════════════════
 import { Id3Service } from './id3Service';
 
 export const desktop = () => (typeof window !== 'undefined' && window.selahDesktop) || null;
 export const isDesktopApp = () => Boolean(desktop());
+/** 'darwin' (Mac), 'win32' (Windows), or '' on the website */
+export const desktopPlatform = () => (desktop() && desktop().platform) || '';
 
-/** The music folders you chose in the computer app */
+/** The extra music folders you added in the computer app */
 export async function musicFolders() {
   const d = desktop();
   if (!d) return [];
@@ -41,7 +47,7 @@ export function desktopFileToTrack(file, fileUrl) {
   const title = file.title || fromName.title;
   const artist = file.artist || fromName.artist;
   const now = Date.now();
-  return {
+  const track = {
     id: `local-desk-${file.path}`,
     title,
     artist,
@@ -50,30 +56,45 @@ export function desktopFileToTrack(file, fileUrl) {
     duration: file.duration > 0 ? Math.round(file.duration) : 0,
     category: 'local',
     sourceType: 'local',
-    uri: fileUrl(file.path),
+    uri: fileUrl(file.path, Boolean(file.convert)),
     coverUrl: Id3Service.generateCuratedArtwork(title, artist),
     addedAt: file.modified || now,
     scannedAt: now
   };
+  // plays through the built-in converter (a rare format such as WMA or APE)
+  if (file.convert) track.converted = true;
+  return track;
 }
 
 /**
- * Lists every song in your music folders.
- * Same answer as the phone scan: { success, tracks, platformScan, kinds, noFolder? }
+ * Finds the songs on this computer. The first time (or with full: true) it scans the
+ * whole computer and reports onProgress(found, [], progress) as it goes; otherwise it
+ * is the quick check. Same answer as the phone scan: { success, tracks, platformScan, kinds }
  */
-export async function scanDesktopMusic({ onProgress } = {}) {
+export async function scanDesktopMusic({ onProgress, full = false } = {}) {
   const d = desktop();
   if (!d) return { success: true, tracks: [], platformScan: 'website', kinds: ['local-desk-'] };
   try {
-    const folders = await musicFolders();
-    if (folders.length === 0) {
-      return { success: true, tracks: [], platformScan: 'desktop', kinds: ['local-desk-'], noFolder: true };
+    const firstTime = d.hasScanned ? !(await d.hasScanned()) : false;
+    let files;
+    if (d.scanComputer && (full || firstTime)) {
+      const stop = d.onScanProgress
+        ? d.onScanProgress((p) => {
+            if (onProgress && p) onProgress(p.found || 0, [], p);
+          })
+        : null;
+      try {
+        files = (await d.scanComputer()) || [];
+      } finally {
+        if (typeof stop === 'function') stop();
+      }
+    } else {
+      files = (await d.listMusic()) || [];
     }
-    const files = (await d.listMusic()) || [];
     const tracks = files.map((f) => desktopFileToTrack(f, d.fileUrl));
     if (onProgress && tracks.length > 0) onProgress(tracks.length, tracks);
     return { success: true, tracks, platformScan: 'desktop', kinds: ['local-desk-'] };
   } catch (err) {
-    return { success: false, tracks: [], platformScan: 'desktop', error: (err && err.message) || 'Could not read your music folders' };
+    return { success: false, tracks: [], platformScan: 'desktop', error: (err && err.message) || 'Could not look for songs on this computer' };
   }
 }

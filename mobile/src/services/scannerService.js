@@ -152,6 +152,7 @@ export function mediaStoreUri(track) {
 /** Returns the file type (e.g. 'wma') when this phone cannot play it, otherwise null */
 export function unsupportedFormat(track) {
   if (!track || track.sourceType === 'youtube' || track.youtubeId || track.asset) return null;
+  if (track.converted) return null; // the computer app's built-in converter plays it
   const ext = getExtension(track.uri || '');
   const list = NOT_PLAYABLE[Platform.OS] || [];
   return list.includes(ext) ? ext : null;
@@ -307,9 +308,9 @@ async function scanAndroidMediaStore(onProgress) {
  * Finds every song Selah can reach.
  * Returns { success, tracks, platformScan, error? }.
  */
-export async function scanDeviceAudio({ onProgress, knownIds } = {}) {
-  // Computer app: the music folders you chose (desktopMusic.js)
-  if (Platform.OS === 'web') return scanDesktopMusic({ onProgress });
+export async function scanDeviceAudio({ onProgress, knownIds, full = false } = {}) {
+  // Computer app: the songs on the computer (desktopMusic.js); full: scan the whole computer
+  if (Platform.OS === 'web') return scanDesktopMusic({ onProgress, full });
 
   const fromAppFolder = scanAppFolder();
   if (onProgress && fromAppFolder.length > 0) onProgress(fromAppFolder.length, fromAppFolder);
@@ -425,9 +426,9 @@ export async function deepScanDeviceAudio({ onProgress, shouldCancel } = {}) {
   const cancelled = () => Boolean(shouldCancel && shouldCancel());
 
   report({ step: 1, found: 0 });
-  // Computer app: the music folders you chose (the computer app reads each song's details itself)
+  // Computer app: the whole computer (the computer app reads each song's details itself)
   if (Platform.OS === 'web') {
-    const res = await scanDesktopMusic();
+    const res = await scanDesktopMusic({ full: true });
     const found = (res.tracks || []).length;
     report({ step: 3, done: found, total: found, found });
     return { ...res, cancelled: false, extraFound: 0, seconds: seconds() };

@@ -1,6 +1,7 @@
 // The small web server inside the Selah computer app.
 // It only answers this computer (127.0.0.1) and serves two things:
-//   /music/<name>?path=...  a song from one of your music folders (with seeking)
+//   /music/<name>?path=...  one of your songs (with seeking); &convert=1 plays a rare
+//                            format through the built-in converter
 //   everything else  Selah itself (the web build in ./web)
 import http from 'node:http';
 import fs from 'node:fs';
@@ -77,10 +78,11 @@ function sendFile(req, res, file, { cache = 'no-cache' } = {}) {
 }
 
 /**
- * Starts the server. isMusicAllowed(file) says whether a song may be played
- * (only songs inside the music folders you chose).
+ * Starts the server. isMusicAllowed(file) says whether a song may be played (only songs
+ * Selah found on this computer or in your folders). convert(file) gives the converted
+ * copy of a rare format (or is missing when there is no converter).
  */
-export function createServer({ webDir, isMusicAllowed, port = PORT }) {
+export function createServer({ webDir, isMusicAllowed, convert, port = PORT }) {
   const root = path.resolve(webDir);
   return http.createServer((req, res) => {
     // Only Selah's own address: stops other websites from reaching this server through a fake name
@@ -98,7 +100,19 @@ export function createServer({ webDir, isMusicAllowed, port = PORT }) {
     if (url.pathname === '/music' || url.pathname.startsWith('/music/')) {
       const file = path.resolve(url.searchParams.get('path') || '');
       if (!isMusicAllowed(file)) {
-        res.writeHead(403).end('Not one of your music folders');
+        res.writeHead(403).end('Not one of your songs');
+        return;
+      }
+      if (url.searchParams.get('convert') === '1') {
+        if (!convert) {
+          res.writeHead(415).end('This format cannot be played here');
+          return;
+        }
+        convert(file)
+          .then((copy) => sendFile(req, res, copy))
+          .catch(() => {
+            if (!res.headersSent) res.writeHead(500).end('Could not convert this song');
+          });
         return;
       }
       sendFile(req, res, file);

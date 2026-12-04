@@ -42,11 +42,37 @@ jobs:
         working-directory: desktop
         run: npm test
 
-      - name: Build Selah for ${{ matrix.target }}
+      - name: Build Selah itself (the web app shared with phones)
         working-directory: desktop
-        run: npm run dist:${{ matrix.target }}
+        run: npm run web
+
+      - name: Build the Windows installer
+        if: matrix.target == 'win'
+        working-directory: desktop
+        run: npx electron-builder --win --x64 --publish never
         env:
           # not signed yet (signing comes with the store versions)
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      # Each Mac version gets the converter (FFmpeg) made for its chip
+      - name: Build the Mac version for Apple chips
+        if: matrix.target == 'mac'
+        working-directory: desktop
+        run: |
+          npm_config_arch=arm64 node node_modules/ffmpeg-static/install.js
+          file node_modules/ffmpeg-static/ffmpeg
+          npx electron-builder --mac --arm64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Build the Mac version for Intel chips
+        if: matrix.target == 'mac'
+        working-directory: desktop
+        run: |
+          npm_config_arch=x64 node node_modules/ffmpeg-static/install.js
+          file node_modules/ffmpeg-static/ffmpeg
+          npx electron-builder --mac --x64 --publish never
+        env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
       - uses: actions/upload-artifact@v7

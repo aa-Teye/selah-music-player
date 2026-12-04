@@ -1108,6 +1108,7 @@ function SelahApp() {
     try {
       const res = await ScannerService.scanDeviceAudio({
         knownIds: (opts && opts.knownIds) || ScannerService.upToDateIds(localTracksRef.current),
+        full: Boolean(opts && opts.full), // computer app: scan the whole computer
         onProgress: (count, pageTracks) => {
           if (pageTracks && pageTracks.length > 0) handleBatchAddLocalTracks(pageTracks);
           setScanStatus({
