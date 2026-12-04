@@ -59,8 +59,11 @@ jobs:
         if: matrix.target == 'mac'
         working-directory: desktop
         run: |
+          # the download step skips itself when a copy exists, so remove it first
+          rm -f node_modules/ffmpeg-static/ffmpeg
           npm_config_arch=arm64 node node_modules/ffmpeg-static/install.js
           file node_modules/ffmpeg-static/ffmpeg
+          file node_modules/ffmpeg-static/ffmpeg | grep -q arm64
           npx electron-builder --mac --arm64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
@@ -69,8 +72,10 @@ jobs:
         if: matrix.target == 'mac'
         working-directory: desktop
         run: |
+          rm -f node_modules/ffmpeg-static/ffmpeg
           npm_config_arch=x64 node node_modules/ffmpeg-static/install.js
           file node_modules/ffmpeg-static/ffmpeg
+          file node_modules/ffmpeg-static/ffmpeg | grep -q x86_64
           npx electron-builder --mac --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
