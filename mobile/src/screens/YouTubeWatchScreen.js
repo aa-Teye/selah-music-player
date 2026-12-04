@@ -234,6 +234,17 @@ function YouTubeWatchScreen({
     }
   };
 
+  // Where the results start on this page, so a search from the top box (or Libraries) can
+  // scroll down to them: below the video they are often out of sight, which looked like
+  // "the top search box does nothing"
+  const belowVideoY = useRef(0); // where the search box and results start (below the video)
+  const resultsY = useRef(0); // where the results start inside that part
+  const headerTimer = useRef(null);
+  const showResults = () => {
+    if (videoOnly || !scrollRef.current || !scrollRef.current.scrollTo) return;
+    scrollRef.current.scrollTo({ y: Math.max(0, belowVideoY.current + resultsY.current - 8), animated: true });
+  };
+
   // Synchronize when global searchQuery prop updates from TopHeader
   // (Each YouTube search uses up part of the day's allowance, so this waits until typing has stopped.)
   useEffect(() => {
@@ -241,8 +252,15 @@ function YouTubeWatchScreen({
     if (!typed || typed === localSearch.trim()) return undefined;
     setLocalSearch(searchQuery);
     if (typed.length < 3) return undefined;
-    const wait = setTimeout(() => performSearch(typed), HEADER_SEARCH_WAIT);
-    return () => clearTimeout(wait);
+    headerTimer.current = setTimeout(() => {
+      headerTimer.current = null;
+      performSearch(typed);
+      showResults();
+    }, HEADER_SEARCH_WAIT);
+    return () => {
+      clearTimeout(headerTimer.current);
+      headerTimer.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery]);
 
@@ -287,8 +305,14 @@ function YouTubeWatchScreen({
   // A genre or artist picked in Libraries: show its latest songs
   useEffect(() => {
     if (!externalSearch || !externalSearch.query) return;
+    // Enter pressed in the top box: search now (no second search when the typing pause ends)
+    if (headerTimer.current) {
+      clearTimeout(headerTimer.current);
+      headerTimer.current = null;
+    }
     setLocalSearch(externalSearch.query);
     performSearch(externalSearch.query, externalSearch.channel || '');
+    showResults();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [externalSearch]);
 
@@ -698,7 +722,12 @@ function YouTubeWatchScreen({
       </View>
 
       {/* Everything below the player is hidden in the small window (kept, not removed) */}
-      <View style={videoOnly ? styles.pipHidden : null}>
+      <View
+        style={videoOnly ? styles.pipHidden : null}
+        onLayout={(e) => {
+          belowVideoY.current = e.nativeEvent.layout.y;
+        }}
+      >
       {/* ── 2. SEARCH BAR & QUICK CHIPS ─────────────────────────────── */}
       <View style={styles.searchSection}>
         <View style={styles.searchBox}>
@@ -754,7 +783,13 @@ function YouTubeWatchScreen({
       </View>
 
       {/* ── 3. RESULTS & UP NEXT SONGS (DIRECTLY BELOW PLAYING VIDEO) ─ */}
-      <View style={styles.resultsSection}>
+      <View
+        style={styles.resultsSection}
+        onLayout={(e) => {
+          resultsY.current = e.nativeEvent.layout.y;
+        }}
+        testID="yt-results"
+      >
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
             {hasSearched ? `Search Results (${displayVideos.length})` : 'Curated Songs & Up Next'}

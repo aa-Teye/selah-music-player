@@ -1659,6 +1659,11 @@ function SelahApp() {
           onOpenMenu={() => setIsHeaderMenuVisible(true)}
           account={account}
           onOpenAccount={isCloudReady() ? () => setIsAccountVisible(true) : undefined}
+          onSubmitSearch={() => {
+            // On the YouTube page, Enter searches YouTube straight away (no waiting for the typing pause)
+            const q = (searchQuery || '').trim();
+            if (activeTab === 'youtube' && q) setExternalSearch({ query: q, channel: '', at: Date.now() });
+          }}
           wide={wideLayout}
         />
       )}

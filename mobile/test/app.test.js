@@ -1239,6 +1239,29 @@ test("a YouTube search is asked once, when the person presses search, not on eve
   done();
 });
 
+test('the top search box on the YouTube page: searches after a short pause, or at once with Enter (never twice)', async () => {
+  const done = useSelahServer();
+  await render(<App />);
+  await settle();
+  if (isAndroid) await tap(screen.getByTestId('deep-scan-done'));
+  await tap(screen.getByTestId('tab-youtube'));
+  global.fetch.mockClear();
+  // typing, then a pause: one search, and the box below shows the words
+  await fireEvent.changeText(screen.getByTestId('header-search'), 'joe mettle');
+  await settle(30);
+  expect(youtubeSearches()).toEqual([expect.stringContaining('q=joe mettle')]);
+  expect(screen.getByTestId('yt-search-input').props.value).toBe('joe mettle');
+  // typing, then Enter straight away: it searches at once, and the pause does not search again
+  global.fetch.mockClear();
+  await fireEvent.changeText(screen.getByTestId('header-search'), 'sinach way maker');
+  await fireEvent(screen.getByTestId('header-search'), 'submitEditing');
+  await settle(4);
+  expect(youtubeSearches()).toEqual([expect.stringContaining('q=sinach way maker')]);
+  await settle(30);
+  expect(youtubeSearches()).toHaveLength(1);
+  done();
+});
+
 test('following an artist: shows on Home, is remembered, and opens their latest songs', async () => {
   const done = useSelahServer();
   await render(<App />);

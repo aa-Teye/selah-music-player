@@ -11,6 +11,7 @@ export default function TopHeader({
   onOpenMenu,
   account,
   onOpenAccount,
+  onSubmitSearch, // Enter / the keyboard's search key
   wide = false // computer window with the sidebar: one row, search first, no title
 }) {
   const c = useColors();
@@ -29,6 +30,8 @@ export default function TopHeader({
         onChangeText={onSearchChange}
         style={styles.searchInput}
         returnKeyType="search"
+        onSubmitEditing={onSubmitSearch}
+        testID="header-search"
       />
       {searchQuery ? (
         <TouchableOpacity onPress={() => onSearchChange('')} style={styles.clearBtn}>
