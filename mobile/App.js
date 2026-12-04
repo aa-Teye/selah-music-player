@@ -60,10 +60,18 @@ import { loadAccount } from './src/services/accountService';
 import { connectStore, disconnectStore } from './src/services/premiumService';
 import AccountModal from './src/components/AccountModal';
 import WebAlertHost from './src/components/WebAlertHost';
+import SideNav from './src/components/SideNav';
+import { WIDE_MIN_WIDTH } from './src/components/navTabs';
 
 // Ringtones, the song cutter and editing a song's details change files on the phone:
 // the computer version (website and Windows/Mac app) leaves them out
 const PHONE_ONLY = Platform.OS !== 'web';
+
+
+/** Computer layout: everything to the right of the menu. Phones: no extra box at all. */
+function MainColumn({ wide, children }) {
+  return wide ? <View style={{ flex: 1, minWidth: 0 }}>{children}</View> : children;
+}
 import { ThemeProvider, useTheme, useThemedStyles } from './src/theme/ThemeContext';
 
 // Merge a finished scan into a song list: add new songs, drop songs that are gone, refresh moved paths
@@ -1416,6 +1424,42 @@ function SelahApp() {
   // ── Picture-in-picture (Android): a playing YouTube video keeps going in a small window ──
   const isVideoCurrent = Boolean(currentTrack && (currentTrack.sourceType === 'youtube' || currentTrack.youtubeId));
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const wideLayout = Platform.OS === 'web' && windowWidth >= WIDE_MIN_WIDTH;
+
+  // Computer keyboard: Space plays or pauses, ← → skip 10 seconds in your own songs,
+  // Shift+← → (or the keyboard's media keys) go to the previous or next song
+  const keysRef = useRef(null);
+  keysRef.current = { toggle: handleTogglePlay, seek: handleSeek, next: handleNextTrack, prev: handlePrevTrack, video: isVideoCurrent };
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
+    const onKey = (e) => {
+      const target = e.target;
+      const tag = target && target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (target && target.isContentEditable)) return; // typing
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = keysRef.current;
+      if (e.key === 'MediaPlayPause' || e.code === 'Space') {
+        // a focused button already reacts to Space by itself
+        if (e.code === 'Space' && target && target.closest && target.closest('[role="button"],button,a')) return;
+        e.preventDefault();
+        k.toggle();
+      } else if (e.key === 'MediaTrackNext' || (e.shiftKey && e.key === 'ArrowRight')) {
+        e.preventDefault();
+        k.next();
+      } else if (e.key === 'MediaTrackPrevious' || (e.shiftKey && e.key === 'ArrowLeft')) {
+        e.preventDefault();
+        k.prev();
+      } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !k.video) {
+        e.preventDefault();
+        const step = e.key === 'ArrowRight' ? 10 : -10;
+        const end = durationRef.current || 0;
+        const next = Math.max(0, positionRef.current + step);
+        k.seek(end > 0 ? Math.min(next, Math.max(0, end - 1)) : next);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   const togglePlayRef = useRef(handleTogglePlay);
   togglePlayRef.current = handleTogglePlay;
   const isVideoCurrentRef = useRef(isVideoCurrent);
@@ -1589,8 +1633,21 @@ function SelahApp() {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.container} testID="app-root">
+      <SafeAreaView style={[styles.container, wideLayout && styles.containerWide]} testID="app-root">
         <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={c.bg} />
+
+      {/* Computer: Selah's menu on the left */}
+      {wideLayout && !inPip && (
+        <SideNav
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          onOpenLibraries={() => setIsLibrariesVisible(true)}
+          onOpenSound={() => setIsEqVisible(true)}
+          onOpenAccount={isCloudReady() ? () => setIsAccountVisible(true) : undefined}
+          account={account}
+        />
+      )}
+      <MainColumn wide={wideLayout}>
 
       {/* Top Header */}
       {!isImmersivePlayer && !inPip && (
@@ -1601,6 +1658,7 @@ function SelahApp() {
           onOpenMenu={() => setIsHeaderMenuVisible(true)}
           account={account}
           onOpenAccount={isCloudReady() ? () => setIsAccountVisible(true) : undefined}
+          wide={wideLayout}
         />
       )}
 
@@ -1803,6 +1861,7 @@ function SelahApp() {
           duration={duration}
         />
       )}
+      </MainColumn>
 
       {/* Add To Playlist Modal */}
       <AddToPlaylistModal
@@ -1975,8 +2034,8 @@ function SelahApp() {
         onClose={() => setWhatsNew(null)}
       />
 
-      {/* Bottom Navigation Tabs */}
-      {!inPip && (
+      {/* Bottom Navigation Tabs (phones and narrow windows; computers have the menu on the left) */}
+      {!inPip && !wideLayout && (
         <BottomTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -1995,6 +2054,9 @@ const makeStyles = (c) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: c.bg
+  },
+  containerWide: {
+    flexDirection: 'row'
   },
   mainContent: {
     flex: 1

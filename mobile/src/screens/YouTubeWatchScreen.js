@@ -13,11 +13,13 @@ import {
   Keyboard,
   Share,
   Linking,
-  useWindowDimensions
+  useWindowDimensions,
+  Platform
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { artistSearch, artistChannel } from '../data/discover';
 import YoutubePlayer from '../components/YouTubeVideo';
+import { WIDE_MIN_WIDTH, SIDE_NAV_WIDTH } from '../components/navTabs';
 import YouTubeService, { extractVideoId, searchYouTubeWithStatus } from '../services/youtubeService';
 import { useColors, useThemedStyles } from '../theme/ThemeContext';
 
@@ -504,11 +506,20 @@ function YouTubeWatchScreen({
   // (Same player, only resized: the video never restarts.)
   // YouTube's rule: the player must be at least 200×200 (taller than 16:9 on narrow phones)
   // In Selah's floating window (other tabs) the player is a square of at least 200×200.
+  // Computer: the video sits beside the menu, at most 960 wide and about half the window tall
+  const computerVideoWidth =
+    Platform.OS === 'web'
+      ? Math.min(
+          win.width - (win.width >= WIDE_MIN_WIDTH ? SIDE_NAV_WIDTH : 0) - 32,
+          960,
+          Math.round(win.height * 0.55 * (16 / 9))
+        )
+      : null;
   const playerHeight = pipMode
     ? win.height
     : floatSize > 0
     ? Math.max(MIN_PLAYER_SIZE, floatSize)
-    : Math.max(MIN_PLAYER_SIZE, (win.width - 32) * (9 / 16));
+    : Math.max(MIN_PLAYER_SIZE, (computerVideoWidth || win.width - 32) * (9 / 16));
   const playerWidth = pipMode ? win.width : floatSize > 0 ? Math.max(MIN_PLAYER_SIZE, floatSize) : undefined;
 
   return (
@@ -523,7 +534,13 @@ function YouTubeWatchScreen({
       {/* ── 1. TOP HERO PLAYER AREA ─────────────────────────────────── */}
       <View style={[styles.heroPlayerSection, videoOnly && styles.pipFill]}>
         {/* ── Single Persistent YouTube Player Container ── */}
-        <View style={[styles.playerContainer, videoOnly && styles.pipFill]}>
+        <View
+          style={[
+            styles.playerContainer,
+            videoOnly && styles.pipFill,
+            !videoOnly && computerVideoWidth ? { maxWidth: computerVideoWidth, alignSelf: 'center' } : null
+          ]}
+        >
           {/* Main YouTube Iframe Player (always kept mounted with full 16:9 dimensions so audio stream is never paused by OS) */}
           <View
             style={[styles.videoPlayerCard, videoOnly && styles.pipFill]}

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors, useThemedStyles } from '../theme/ThemeContext';
+import { computerOverlay, computerCard } from './computerDialog';
 
 export default function AddToPlaylistModal({
   visible,
@@ -46,8 +47,8 @@ export default function AddToPlaylistModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={styles.overlay}>
-        <View style={styles.modalContent}>
+      <View style={[styles.overlay, computerOverlay]}>
+        <View style={[styles.modalContent, computerCard(520)]}>
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>

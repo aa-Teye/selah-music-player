@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors, useThemedStyles } from '../theme/ThemeContext';
+import { computerOverlay, computerCard } from './computerDialog';
 import { signUp, logIn, logOut, loadAccount, sendResetCode, resetPassword, deleteAccount } from '../services/accountService';
 import { backupNow, fetchRestore, deleteBackup, getBackupStatus, setAutoBackup, apiUrl } from '../services/cloudService';
 import { isStoreReady, premiumPlans, buyPlan, restorePurchases, manageSubscription } from '../services/premiumService';
@@ -543,8 +544,8 @@ export default function AccountModal({
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
-        <View style={styles.sheet} testID="account-modal">
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.overlay, computerOverlay]}>
+        <View style={[styles.sheet, computerCard(540)]} testID="account-modal">
           <View style={styles.header}>
             <Text style={styles.title}>Account &amp; Backup</Text>
             <TouchableOpacity onPress={onClose} accessibilityLabel="Close" testID="account-close">

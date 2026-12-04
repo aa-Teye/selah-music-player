@@ -10,7 +10,8 @@ export default function TopHeader({
   onSearchChange,
   onOpenMenu,
   account,
-  onOpenAccount
+  onOpenAccount,
+  wide = false // computer window with the sidebar: one row, search first, no title
 }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -18,12 +19,35 @@ export default function TopHeader({
   const isDark = scheme === 'dark';
   const accountTourRef = useTourTarget('header-account');
   const menuTourRef = useTourTarget('open-menu');
+  const searchBar = (
+    <View style={[styles.searchBar, wide && styles.searchBarWide]}>
+      <Ionicons name="search" size={16} color={c.textMuted} style={styles.searchIcon} />
+      <TextInput
+        placeholder="Search songs, scriptures, or YouTube..."
+        placeholderTextColor={c.textSubtle}
+        value={searchQuery}
+        onChangeText={onSearchChange}
+        style={styles.searchInput}
+        returnKeyType="search"
+      />
+      {searchQuery ? (
+        <TouchableOpacity onPress={() => onSearchChange('')} style={styles.clearBtn}>
+          <Ionicons name="close-circle" size={16} color={c.textSubtle} />
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+
   return (
-    <View style={styles.container}>
-      <View style={styles.topRow}>
-        <View style={styles.logoRow}>
-          <Text style={styles.brandTitle}>Selah</Text>
-        </View>
+    <View style={[styles.container, wide && styles.containerWide]}>
+      <View style={[styles.topRow, wide && styles.topRowWide]}>
+        {wide ? (
+          searchBar
+        ) : (
+          <View style={styles.logoRow}>
+            <Text style={styles.brandTitle}>Selah</Text>
+          </View>
+        )}
 
         <View style={styles.actionsRow}>
           {/* Your account (optional): log in / sign up, Premium and backup */}
@@ -68,23 +92,8 @@ export default function TopHeader({
         </View>
       </View>
 
-      {/* Global Search Bar */}
-      <View style={styles.searchBar}>
-        <Ionicons name="search" size={16} color={c.textMuted} style={styles.searchIcon} />
-        <TextInput
-          placeholder="Search songs, scriptures, or YouTube..."
-          placeholderTextColor={c.textSubtle}
-          value={searchQuery}
-          onChangeText={onSearchChange}
-          style={styles.searchInput}
-          returnKeyType="search"
-        />
-        {searchQuery ? (
-          <TouchableOpacity onPress={() => onSearchChange('')} style={styles.clearBtn}>
-            <Ionicons name="close-circle" size={16} color={c.textSubtle} />
-          </TouchableOpacity>
-        ) : null}
-      </View>
+      {/* Global Search Bar (on computers it sits in the row above) */}
+      {!wide && searchBar}
     </View>
   );
 }
@@ -103,6 +112,19 @@ const makeStyles = (c) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 12
+  },
+  containerWide: {
+    paddingHorizontal: 24,
+    paddingTop: 14,
+    paddingBottom: 14
+  },
+  topRowWide: {
+    marginBottom: 0,
+    gap: 16
+  },
+  searchBarWide: {
+    flex: 1,
+    maxWidth: 620
   },
   logoRow: {
     flexDirection: 'row',

@@ -4,7 +4,7 @@
 //  Selah runs at http://127.0.0.1:47321 inside the app: the Selah server trusts
 //  that address for sign-in, and YouTube's official player works there.
 // ═════════════════════════════════════════════════════════════════════════
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, screen } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, ORIGIN, PORT, HOST } from './server.js';
@@ -60,10 +60,22 @@ function listenForThePage() {
   });
 }
 
+/** The window's last place and size, if it still fits on one of the screens */
+function savedWindowPlace() {
+  const w = settings.windowState;
+  if (!w) return {};
+  const fits = screen.getAllDisplays().some(({ workArea: a }) =>
+    Number.isFinite(w.x) && Number.isFinite(w.y) &&
+    w.x < a.x + a.width - 80 && w.x + w.width > a.x + 80 && w.y >= a.y - 10 && w.y < a.y + a.height - 80
+  );
+  return fits ? { x: w.x, y: w.y, width: w.width, height: w.height } : { width: w.width, height: w.height };
+}
+
 function openWindow() {
   win = new BrowserWindow({
-    width: 1180,
+    width: 1280,
     height: 820,
+    ...savedWindowPlace(),
     minWidth: 380,
     minHeight: 560,
     title: 'Selah',
@@ -89,6 +101,14 @@ function openWindow() {
     if (url === ORIGIN || url.startsWith(`${ORIGIN}/`)) return;
     event.preventDefault();
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+  });
+
+  if (settings.windowState && settings.windowState.maximized) win.maximize();
+  // Remember the window's place and size for next time
+  win.on('close', () => {
+    try {
+      settings.saveWindowState({ ...win.getNormalBounds(), maximized: win.isMaximized() });
+    } catch {}
   });
 
   win.loadURL(`${ORIGIN}/`);

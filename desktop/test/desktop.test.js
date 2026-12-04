@@ -119,6 +119,17 @@ test('music folders: added once, a bigger folder replaces the ones inside it, re
   assert.equal(isInside('/a/b', '/a/b/c/song.mp3'), true);
 });
 
+test('the window remembers its place and size; damaged settings are ignored', () => {
+  const file = path.join(tmp, 'window.json');
+  const s = new Settings(file);
+  assert.equal(s.windowState, null);
+  s.saveWindowState({ x: 40, y: 60, width: 1300, height: 860, maximized: false });
+  assert.deepEqual(new Settings(file).windowState, { x: 40, y: 60, width: 1300, height: 860, maximized: false });
+  fs.writeFileSync(file, '{ not json');
+  assert.equal(new Settings(file).windowState, null);
+  assert.deepEqual(new Settings(file).folders, []);
+});
+
 test('song details are read once and remembered until the file changes', async () => {
   const cacheFile = path.join(tmp, 'details.json');
   const songs = findSongs([music]);

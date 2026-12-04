@@ -30,6 +30,7 @@ export class Settings {
     try {
       const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (saved && Array.isArray(saved.folders)) this.data.folders = saved.folders.filter((f) => typeof f === 'string');
+      if (saved && saved.window && typeof saved.window === 'object') this.data.window = saved.window;
     } catch {}
   }
   save() {
@@ -59,6 +60,15 @@ export class Settings {
   }
   allows(file) {
     return isPlayable(file) && this.data.folders.some((f) => isInside(f, file));
+  }
+  /** Where the window was and how big ({ x, y, width, height, maximized }), or null */
+  get windowState() {
+    const w = this.data.window;
+    return w && Number.isFinite(w.width) && Number.isFinite(w.height) ? { ...w } : null;
+  }
+  saveWindowState(state) {
+    this.data.window = state;
+    this.save();
   }
 }
 

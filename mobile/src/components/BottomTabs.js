@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useColors, useThemedStyles } from '../theme/ThemeContext';
 import { useTourTarget } from '../tour/tourTargets';
+import { NAV_TABS } from './navTabs';
 
 function BottomTabs({ activeTab, onTabChange, onSelectTab }) {
   const c = useColors();
@@ -15,13 +16,7 @@ function BottomTabs({ activeTab, onTabChange, onSelectTab }) {
     library: useTourTarget('tab-library'),
     playlists: useTourTarget('tab-playlists')
   };
-  const tabs = [
-    { id: 'home', label: 'Home', iconType: 'ion', icon: 'home-sharp' },
-    { id: 'player', label: 'Player', iconType: 'ion', icon: 'disc-outline' },
-    { id: 'youtube', label: 'YouTube', iconType: 'ion', icon: 'play-circle' },
-    { id: 'library', label: 'My Songs', iconType: 'ion', icon: 'musical-notes' },
-    { id: 'playlists', label: 'Playlists', iconType: 'ion', icon: 'albums-outline' }
-  ];
+  const tabs = NAV_TABS.map((t) => ({ ...t, iconType: 'ion' }));
 
   const handlePress = (tabId) => {
     if (onTabChange) onTabChange(tabId);

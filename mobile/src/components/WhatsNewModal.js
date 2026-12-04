@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors, useThemedStyles } from '../theme/ThemeContext';
+import { computerCard } from './computerDialog';
 
 /** "What's new in Selah": shown once after an update, and any time from the menu */
 export default function WhatsNewModal({ news, onClose }) {
@@ -11,7 +12,7 @@ export default function WhatsNewModal({ news, onClose }) {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <View style={styles.card} testID="whats-new">
+        <View style={[styles.card, computerCard(480)]} testID="whats-new">
           <View style={styles.badge}>
             <Ionicons name="megaphone-outline" size={22} color="#FFFFFF" />
           </View>

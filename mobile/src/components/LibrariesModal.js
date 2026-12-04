@@ -1,11 +1,12 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, StyleSheet, Image } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, ScrollView, StyleSheet, Image, Platform, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors, useThemedStyles } from '../theme/ThemeContext';
 import CoverArt from './CoverArt';
 import { GENRES, ARTISTS, latestSongsSearch, artistSearch, artistChannel } from '../data/discover';
 import useArtistPictures from '../hooks/useArtistPictures';
+import { WIDE_MIN_WIDTH } from './navTabs';
 
 /**
  * Libraries: music genres and gospel artists to follow.
@@ -15,6 +16,10 @@ export default function LibrariesModal({ visible, onClose, followed = [], onTogg
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const pictures = useArtistPictures(visible);
+  // Computer: a centered page with four genres per row
+  const { width: winWidth } = useWindowDimensions();
+  const wide = Platform.OS === 'web' && winWidth >= WIDE_MIN_WIDTH;
+  const frame = wide ? styles.wideFrame : null;
   if (!visible) return null;
   const showsPictures = Object.keys(pictures).length > 0;
 
@@ -25,7 +30,7 @@ export default function LibrariesModal({ visible, onClose, followed = [], onTogg
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-        <View style={styles.header}>
+        <View style={[styles.header, frame]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Libraries</Text>
             <Text style={styles.subtitle}>Tap a genre or an artist to see the latest songs</Text>
@@ -35,13 +40,13 @@ export default function LibrariesModal({ visible, onClose, followed = [], onTogg
           </TouchableOpacity>
         </View>
 
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, frame]}>
           <Text style={styles.section}>Genres</Text>
           <View style={styles.grid}>
             {GENRES.map((g) => (
               <TouchableOpacity
                 key={g.id}
-                style={[styles.genre, { backgroundColor: g.color }]}
+                style={[styles.genre, wide && styles.genreWide, { backgroundColor: g.color }]}
                 onPress={() => onSearch(latestSongsSearch(g.search))}
                 activeOpacity={0.85}
                 testID={`genre-${g.id}`}
@@ -122,6 +127,8 @@ const makeStyles = (c) =>
     subtitle: { color: c.textMuted, fontSize: 13, marginTop: 2 },
     closeBtn: { padding: 8, backgroundColor: c.surfaceAlt, borderRadius: 20, borderWidth: 1, borderColor: c.border },
     content: { paddingHorizontal: 16, paddingBottom: 40 },
+    wideFrame: { width: '100%', maxWidth: 1040, alignSelf: 'center' },
+    genreWide: { width: '23.8%', height: 112 },
     section: { color: c.text, fontSize: 17, fontWeight: '900', marginTop: 18, marginBottom: 10 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
     genre: {

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useColors, useThemedStyles } from '../theme/ThemeContext';
+import { computerCard } from './computerDialog';
 
 const { width } = Dimensions.get('window');
 
@@ -85,7 +86,7 @@ export default function OnboardingArtistsModal({
   return (
     <Modal visible={visible && !localDismissed} animationType="slide" transparent onRequestClose={handleFinish}>
       <View style={styles.overlay}>
-        <View style={styles.card}>
+        <View style={[styles.card, computerCard(760)]}>
           {/* Top Brand Header */}
           <View style={styles.header}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 8 }}>
