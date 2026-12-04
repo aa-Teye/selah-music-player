@@ -1,7 +1,8 @@
 // The built-in converter: songs in formats the app cannot play as they are (WMA, APE, AIFF,
-// DSD, WavPack, ...) are turned into AAC the first time they play, using FFmpeg
-// (free software, GPL; see THIRD_PARTY_NOTICES.md). The converted copy is kept in the
-// app's own folder, so the song starts at once the next time. Your original file is never changed.
+// DSD, WavPack, ...) are turned into FLAC the first time they play, using FFmpeg
+// (free software, GPL; see THIRD_PARTY_NOTICES.md). FLAC is lossless (no extra quality
+// lost) and quick to make: about 2 seconds for a 5-minute song. The converted copy is kept in
+// the app's own folder, so the song starts at once the next time. Your original file is never changed.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -14,11 +15,11 @@ export function ffmpegPath(appDir, platform = process.platform) {
   return file.replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
 }
 
-// Very high sample rates (DSD) are brought down to one AAC can hold
+// Very high sample rates (DSD) are brought down to one the player handles
 const HIGH_RATE = ['.dsf', '.dff'];
 
 export class Converter {
-  constructor({ ffmpeg, cacheDir, maxBytes = 2 * 1024 * 1024 * 1024 }) {
+  constructor({ ffmpeg, cacheDir, maxBytes = 4 * 1024 * 1024 * 1024 }) {
     this.ffmpeg = ffmpeg;
     this.cacheDir = cacheDir;
     this.maxBytes = maxBytes;
@@ -37,7 +38,7 @@ export class Converter {
   async convert(file) {
     const stat = await fs.promises.stat(file);
     const key = crypto.createHash('sha1').update(`${path.resolve(file)}|${stat.size}|${Math.round(stat.mtimeMs)}`).digest('hex');
-    const out = path.join(this.cacheDir, `${key}.m4a`);
+    const out = path.join(this.cacheDir, `${key}.flac`);
     if (fs.existsSync(out)) {
       const now = new Date();
       try {
@@ -55,10 +56,10 @@ export class Converter {
   run(file, out) {
     return new Promise((resolve, reject) => {
       fs.mkdirSync(this.cacheDir, { recursive: true });
-      const part = out.replace(/\.m4a$/, '.part.m4a');
+      const part = out.replace(/\.flac$/, '.part.flac');
       const args = ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-vn', '-map', '0:a:0'];
       if (HIGH_RATE.includes(path.extname(file).toLowerCase())) args.push('-ar', '48000');
-      args.push('-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', part);
+      args.push('-c:a', 'flac', '-compression_level', '1', part);
       let proc;
       try {
         proc = spawn(this.ffmpeg, args, { windowsHide: true });
@@ -97,7 +98,7 @@ export class Converter {
     try {
       files = fs
         .readdirSync(this.cacheDir)
-        .filter((n) => n.endsWith('.m4a') && !n.endsWith('.part.m4a'))
+        .filter((n) => n.endsWith('.flac') && !n.endsWith('.part.flac'))
         .map((n) => {
           const p = path.join(this.cacheDir, n);
           const s = fs.statSync(p);

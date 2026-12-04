@@ -54,7 +54,7 @@ before(async () => {
   try {
     fs.symlinkSync(music, path.join(music, 'loop'), 'dir');
   } catch {}
-  converted = path.join(tmp, 'copy.m4a');
+  converted = path.join(tmp, 'copy.flac');
   write(converted);
 
   const settings = new Settings(path.join(tmp, 'settings.json'));
@@ -131,7 +131,7 @@ test('a rare format plays through the converter, with skipping; a failed convers
   const wma = path.join(music, 'old.wma');
   const res = await get(song(wma, true));
   assert.equal(res.status, 200);
-  assert.equal(res.headers.get('content-type'), 'audio/mp4');
+  assert.equal(res.headers.get('content-type'), 'audio/flac');
   await res.arrayBuffer();
   const part = await get(song(wma, true), { range: 'bytes=0-3' });
   assert.equal(part.status, 206);
@@ -313,13 +313,13 @@ test('the converter turns a rare format into a song the app can play, once', { s
   assert.equal(a, b);
   assert.equal(runs, 1);
   const bytes = fs.readFileSync(a);
-  assert.equal(bytes.subarray(4, 8).toString(), 'ftyp'); // a real .m4a (AAC) file
+  assert.equal(bytes.subarray(0, 4).toString(), 'fLaC'); // a real FLAC file
   // played again: the copy is used, no converting
   assert.equal(await conv.convert(aiff), a);
   assert.equal(runs, 1);
   // WMA too
   const fromWma = await conv.convert(wma);
-  assert.equal(fs.readFileSync(fromWma).subarray(4, 8).toString(), 'ftyp');
+  assert.equal(fs.readFileSync(fromWma).subarray(0, 4).toString(), 'fLaC');
   // the original files are never changed
   assert.ok(fs.existsSync(aiff) && fs.existsSync(wma));
 });
@@ -336,8 +336,8 @@ test('a damaged file gives a clear error and leaves nothing half-made', { skip: 
 test('old converted copies are removed to save space (the least recently played first)', () => {
   const dir = path.join(tmp, 'converted-prune');
   fs.mkdirSync(dir, { recursive: true });
-  const old = path.join(dir, 'old.m4a');
-  const recent = path.join(dir, 'recent.m4a');
+  const old = path.join(dir, 'old.flac');
+  const recent = path.join(dir, 'recent.flac');
   write(old, Buffer.alloc(600));
   write(recent, Buffer.alloc(600));
   const past = new Date(Date.now() - 60 * 60 * 1000);

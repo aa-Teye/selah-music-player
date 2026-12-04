@@ -7,7 +7,7 @@ import path from 'node:path';
 
 // Formats the computer app plays as they are (Chromium)
 export const PLAYABLE = ['.mp3', '.m4a', '.m4b', '.mp4a', '.aac', '.wav', '.wave', '.flac', '.ogg', '.oga', '.opus', '.weba', '.webm'];
-// Formats the built-in converter (FFmpeg) turns into AAC the first time they play.
+// Formats the built-in converter (FFmpeg) turns into FLAC the first time they play.
 // (MIDI, ringtone formats and copy-protected .m4p cannot be played at all, so they are not listed.)
 export const CONVERTIBLE = [
   '.wma', '.ape', '.aif', '.aiff', '.aifc', '.wv', '.tta', '.dsf', '.dff', '.amr', '.awb', '.3ga',
