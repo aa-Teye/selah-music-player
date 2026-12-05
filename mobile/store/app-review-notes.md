@@ -2,7 +2,7 @@
 
 Paste everything between the lines into App Store Connect →
 version 1.0.0 → App Review Information → **Notes**.
-Fill in the two `<...>` parts first (demo account email and password).
+Nothing to fill in: copy it exactly as it is.
 
 ---
 
@@ -20,7 +20,7 @@ No login is needed. Every main feature works without an account.
 - My Songs: songs the user adds from Files. Playlists tab: make and edit playlists.
 - Player: lyrics show while a song plays when available.
 - Account (person icon, top right): optional free account to share lyrics with other users and back up playlists.
-Demo account (optional): email <demo email>, password <demo password>.
+Demo account: not needed. Every feature works without logging in. To try the account features, create a free account in the app (person icon > New here? Create an account): it works at once, with no email confirmation, exactly as shown in the recording.
 Account deletion: Account > Delete my account > Delete my account forever. Also on the web: https://selah-music-player-selah-api.vercel.app/delete-account
 User-generated content: the only user content is shared song lyrics. On any shared lyrics, tap Report to report the lyrics or the person, or Hide this person to block everything from them. Users must accept sharing rules before posting.
 No paid content: there are no purchases in this version. Backup is free for everyone.
