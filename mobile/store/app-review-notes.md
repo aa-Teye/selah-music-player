@@ -7,7 +7,7 @@ Fill in the two `<...>` parts first (demo account email and password).
 ---
 
 SCREEN RECORDING
-A screen recording from a physical iPhone running the latest iOS is attached (Attachment field). It starts with launching the app and shows: playing music, YouTube search and playback, Libraries, lyrics, creating an account, logging in, reporting and hiding shared lyrics, and deleting the account.
+A screen recording from a physical iPhone running the latest iOS is attached (Attachment field, 8 min 33 s). It starts with launching the app and shows: playing music with lyrics, YouTube search and playback (including the small floating video window), saving a video to a playlist, My Songs, then creating an account, logging out, logging in again, and deleting the account (from 5:46). Reporting and hiding shared lyrics are not in the recording because shared lyrics only appear on a song after another user has shared lyrics for it; the Report and Hide this person buttons are on every shared lyrics view (Player > Lyrics).
 
 1. PURPOSE AND AUDIENCE
 Selah is a free Christian worship music player for people who listen to gospel and worship music (age 13+). It brings worship songs, YouTube worship videos, lyrics and a daily Bible verse into one simple app, so listeners do not have to jump between several apps. It plays songs saved on the phone, lets people make playlists, and helps them discover gospel artists and genres (Worship, Ghana Gospel, Hymns, Choir and more).
