@@ -34,6 +34,7 @@ import WhatsNewModal from './src/components/WhatsNewModal';
 import { whatsNewToShow, LATEST_WHATS_NEW } from './src/data/whatsNew';
 import { artistSearch, artistChannel } from './src/data/discover';
 import { mergeGetBack, findGotBack, getBackSearch } from './src/services/getBack';
+import { searchTracks } from './src/services/searchMatch';
 import { videosDue, checkVideos, applyVideoCheck } from './src/services/savedVideos';
 import {
   pipAvailable,
@@ -1558,14 +1559,7 @@ function SelahApp() {
 
   // Filtered tracks
   const visibleTracks = useMemo(() => {
-    if (!searchQuery) return tracks;
-    const q = searchQuery.toLowerCase();
-    return tracks.filter(
-      (t) =>
-        String(t.title || '').toLowerCase().includes(q) ||
-        String(t.artist || '').toLowerCase().includes(q) ||
-        String(t.category || '').toLowerCase().includes(q)
-    );
+    return searchTracks(tracks, searchQuery);
   }, [tracks, searchQuery]);
 
   // Stable actions, so screens don't redraw every second while music plays
@@ -1655,14 +1649,19 @@ function SelahApp() {
         <TopHeader
           streakDays={streakData.streakDays || 1}
           searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          onSearchChange={(text) => {
+            setSearchQuery(text);
+            // Pages with no song list to filter: typing takes you to Home, where the results show
+            if (text && (activeTab === 'playlists' || activeTab === 'settings')) setActiveTab('home');
+          }}
           onOpenMenu={() => setIsHeaderMenuVisible(true)}
           account={account}
           onOpenAccount={isCloudReady() ? () => setIsAccountVisible(true) : undefined}
           onSubmitSearch={() => {
-            // On the YouTube page, Enter searches YouTube straight away (no waiting for the typing pause)
+            // Typing shows the songs on your phone at once. Enter (or the search key) also searches YouTube,
+            // from any page (on the YouTube page it starts at once, with no wait for the typing pause).
             const q = (searchQuery || '').trim();
-            if (activeTab === 'youtube' && q) setExternalSearch({ query: q, channel: '', at: Date.now() });
+            if (q) discoverOnYouTube(q);
           }}
           wide={wideLayout}
         />

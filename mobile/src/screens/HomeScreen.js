@@ -58,8 +58,9 @@ function HomeScreen({
   const librariesTourRef = useTourTarget('open-libraries');
   const artistPictures = useArtistPictures(favoriteArtists.length > 0);
   const showsArtistPictures = favoriteArtists.some((name) => artistPictures[name]);
-  const filteredTracks = activeMood === 'all'
-    ? tracks 
+  // While searching, a mood filter must not hide matching songs
+  const filteredTracks = activeMood === 'all' || searchQuery
+    ? tracks
     : tracks.filter(t => t.category === activeMood);
 
   // Songs most recently added to the phone
@@ -280,7 +281,7 @@ function HomeScreen({
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.searchYtCardTitle}>Search "{searchQuery}" on YouTube Live</Text>
-              <Text style={styles.searchYtCardSub}>Tap to stream full video directly from YouTube</Text>
+              <Text style={styles.searchYtCardSub}>Tap here, or press Enter, to search YouTube</Text>
             </View>
           </View>
           <Ionicons name="chevron-forward" size={18} color={c.ink} />

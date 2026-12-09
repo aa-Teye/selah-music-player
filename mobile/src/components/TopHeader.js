@@ -24,7 +24,7 @@ export default function TopHeader({
     <View style={[styles.searchBar, wide && styles.searchBarWide]}>
       <Ionicons name="search" size={16} color={c.textMuted} style={styles.searchIcon} />
       <TextInput
-        placeholder="Search songs, scriptures, or YouTube..."
+        placeholder="Search your songs & YouTube (Enter = YouTube)"
         placeholderTextColor={c.textSubtle}
         value={searchQuery}
         onChangeText={onSearchChange}

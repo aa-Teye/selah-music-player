@@ -18,6 +18,7 @@ import { isDesktopApp, chooseMusicFolder, desktopPlatform } from '../services/de
 import ScanStatusBanner from '../components/ScanStatusBanner';
 import ShowMoreButton from '../components/ShowMoreButton';
 import SongThumb from '../components/SongThumb';
+import { searchTracks } from '../services/searchMatch';
 import { useColors, useThemedStyles } from '../theme/ThemeContext';
 
 function LocalLibraryScreen({
@@ -170,16 +171,8 @@ function LocalLibraryScreen({
   };
 
   // Filter local tracks with global searchQuery
-  const activeQuery = (filterQuery || searchQuery || '').trim().toLowerCase();
-  const filteredTracks = localTracks.filter(t => {
-    if (!activeQuery) return true;
-    return (
-      (t.title && t.title.toLowerCase().includes(activeQuery)) ||
-      (t.artist && t.artist.toLowerCase().includes(activeQuery)) ||
-      (t.album && t.album.toLowerCase().includes(activeQuery)) ||
-      (t.folder && t.folder.toLowerCase().includes(activeQuery))
-    );
-  });
+  const activeQuery = (filterQuery || searchQuery || '').trim();
+  const filteredTracks = searchTracks(localTracks, activeQuery);
 
   // Group by folders
   const foldersMap = {};
